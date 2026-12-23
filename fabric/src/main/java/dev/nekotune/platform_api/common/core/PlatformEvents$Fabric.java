@@ -12,17 +12,17 @@ import com.mojang.brigadier.CommandDispatcher;
 import dev.nekotune.javautils.types.event.Event;
 import dev.nekotune.javautils.types.event.IEventHook;
 import dev.nekotune.javautils.types.event.ImmediateEvent;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SyncDataPackContents;
 import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
-import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands.CommandSelection;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -38,14 +38,14 @@ public final class PlatformEvents$Fabric implements IPlatformEvents {
         return INSTANCE.get();
     }
 
-    private static final Event<DatapackSyncEvent$Payload> DATAPACK_SYNC = new Event<>();
-    private static final Event<RegisterCommandsEvent$Payload> REGISTER_COMMANDS = new Event<>();
-    private static final Event<RegisterReloadListenersEvent$Payload> REGISTER_RELOAD_LISTENERS = new ImmediateEvent<>(
+    public static final Event<DatapackSyncEvent$Payload> DATAPACK_SYNC = new Event<>();
+    public static final Event<RegisterCommandsEvent$Payload> REGISTER_COMMANDS = new Event<>();
+    public static final Event<RegisterReloadListenersEvent$Payload> REGISTER_RELOAD_LISTENERS = new ImmediateEvent<>(
             new RegisterReloadListenersEvent$Payload(
                     (id, factory) -> ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(id,
                             registries -> wrapReloadListener(id, factory.apply(registries)))));
-    private static final Event<ChunkEvent$Payload> CHUNK_LOAD = new Event<>();
-    private static final Event<ChunkEvent$Payload> CHUNK_UNLOAD = new Event<>();
+    public static final Event<ChunkEvent$Payload> CHUNK_LOAD = new Event<>();
+    public static final Event<ChunkEvent$Payload> CHUNK_UNLOAD = new Event<>();
 
     public PlatformEvents$Fabric() {
         ServerLifecycleEvents.SYNC_DATA_PACK_CONTENTS.register(new SyncDataPackContents() {
@@ -61,16 +61,16 @@ public final class PlatformEvents$Fabric implements IPlatformEvents {
                 REGISTER_COMMANDS.post(new RegisterCommandsEvent$Payload(dispatcher, registryAccess));
             }
         });
-        ClientChunkEvents.CHUNK_LOAD.register(new ClientChunkEvents.Load() {
+        ServerChunkEvents.CHUNK_LOAD.register(new ServerChunkEvents.Load() {
             @Override
-            public void onChunkLoad(final ClientLevel world, final LevelChunk chunk) {
-                CHUNK_LOAD.post(new ChunkEvent$Payload(world, chunk));
+            public void onChunkLoad(final ServerLevel world, final LevelChunk chunk) {
+                PlatformEvents$Fabric.CHUNK_LOAD.post(new ChunkEvent$Payload(world, chunk));
             }
         });
-        ClientChunkEvents.CHUNK_UNLOAD.register(new ClientChunkEvents.Unload() {
+        ServerChunkEvents.CHUNK_UNLOAD.register(new ServerChunkEvents.Unload() {
             @Override
-            public void onChunkUnload(final ClientLevel world, final LevelChunk chunk) {
-                CHUNK_UNLOAD.post(new ChunkEvent$Payload(world, chunk));
+            public void onChunkUnload(final ServerLevel world, final LevelChunk chunk) {
+                PlatformEvents$Fabric.CHUNK_UNLOAD.post(new ChunkEvent$Payload(world, chunk));
             }
         });
     }

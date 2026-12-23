@@ -11,6 +11,8 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.chunk.ChunkAccess;
 
 public interface IPlatformEvents {
 
@@ -19,6 +21,10 @@ public interface IPlatformEvents {
     public IEventHook<RegisterCommandsEvent$Payload> onRegisterCommandsEvent();
 
     public IEventHook<RegisterReloadListenersEvent$Payload> onRegisterReloadListenersEvent();
+
+    public IEventHook<ChunkEvent$Payload> onChunkLoadEvent();
+
+    public IEventHook<ChunkEvent$Payload> onChunkUnloadEvent();
 
     public static record DatapackSyncEvent$Payload(
             ServerPlayer player) {
@@ -35,4 +41,6 @@ public interface IPlatformEvents {
                     final Function<HolderLookup.Provider, SimplePreparableReloadListener<?>> factory);
         }
     }
+
+    public static record ChunkEvent$Payload(LevelAccessor level, ChunkAccess chunk) {}
 }

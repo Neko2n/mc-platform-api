@@ -12,11 +12,13 @@ import com.mojang.brigadier.CommandDispatcher;
 import dev.nekotune.javautils.types.event.Event;
 import dev.nekotune.javautils.types.event.IEventHook;
 import dev.nekotune.javautils.types.event.ImmediateEvent;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SyncDataPackContents;
 import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands.CommandSelection;
@@ -26,6 +28,7 @@ import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
+import net.minecraft.world.level.chunk.LevelChunk;
 
 public final class PlatformEvents$Fabric implements IPlatformEvents {
 
@@ -41,6 +44,8 @@ public final class PlatformEvents$Fabric implements IPlatformEvents {
             new RegisterReloadListenersEvent$Payload(
                     (id, factory) -> ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(id,
                             registries -> wrapReloadListener(id, factory.apply(registries)))));
+    private static final Event<ChunkEvent$Payload> CHUNK_LOAD = new Event<>();
+    private static final Event<ChunkEvent$Payload> CHUNK_UNLOAD = new Event<>();
 
     public PlatformEvents$Fabric() {
         ServerLifecycleEvents.SYNC_DATA_PACK_CONTENTS.register(new SyncDataPackContents() {
@@ -54,6 +59,18 @@ public final class PlatformEvents$Fabric implements IPlatformEvents {
             public void register(final CommandDispatcher<CommandSourceStack> dispatcher,
                     final CommandBuildContext registryAccess, final CommandSelection environment) {
                 REGISTER_COMMANDS.post(new RegisterCommandsEvent$Payload(dispatcher, registryAccess));
+            }
+        });
+        ClientChunkEvents.CHUNK_LOAD.register(new ClientChunkEvents.Load() {
+            @Override
+            public void onChunkLoad(final ClientLevel world, final LevelChunk chunk) {
+                CHUNK_LOAD.post(new ChunkEvent$Payload(world, chunk));
+            }
+        });
+        ClientChunkEvents.CHUNK_UNLOAD.register(new ClientChunkEvents.Unload() {
+            @Override
+            public void onChunkUnload(final ClientLevel world, final LevelChunk chunk) {
+                CHUNK_UNLOAD.post(new ChunkEvent$Payload(world, chunk));
             }
         });
     }
@@ -71,6 +88,16 @@ public final class PlatformEvents$Fabric implements IPlatformEvents {
     @Override
     public IEventHook<RegisterReloadListenersEvent$Payload> onRegisterReloadListenersEvent() {
         return REGISTER_RELOAD_LISTENERS;
+    }
+
+    @Override
+    public IEventHook<ChunkEvent$Payload> onChunkLoadEvent() {
+        return CHUNK_LOAD;
+    }
+
+    @Override
+    public IEventHook<ChunkEvent$Payload> onChunkUnloadEvent() {
+        return CHUNK_UNLOAD;
     }
 
     private static IdentifiableResourceReloadListener wrapReloadListener(

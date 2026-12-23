@@ -1,6 +1,10 @@
 package dev.nekotune.platform_api.client;
 
 import java.util.function.Function;
+import java.util.function.Supplier;
+
+import com.google.common.base.Suppliers;
+
 import dev.nekotune.javautils.types.event.Event;
 import dev.nekotune.javautils.types.event.IEventHook;
 import dev.nekotune.javautils.types.event.ImmediateEvent;
@@ -17,6 +21,13 @@ import net.minecraft.core.particles.ParticleType;
 import net.minecraft.world.level.chunk.LevelChunk;
 
 public class ClientPlatformEvents$Fabric implements IClientPlatformEvents {
+
+    private static final Supplier<ClientPlatformEvents$Fabric> INSTANCE = Suppliers
+            .memoize(ClientPlatformEvents$Fabric::new);
+
+    public static ClientPlatformEvents$Fabric get() {
+        return INSTANCE.get();
+    }
 
     private static final Event<RegisterParticleProvidersEvent$Payload> REGISTER_PARTICLE_PROVIDERS = new ImmediateEvent<>(
             new RegisterParticleProvidersEvent$Payload(new Registrar() {

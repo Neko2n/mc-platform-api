@@ -20,35 +20,35 @@ public final class PlatformEvents$NeoForge implements IPlatformEvents {
         return INSTANCE.get();
     }
 
-    private static final Event<DatapackSyncEvent.Payload> DATAPACK_SYNC = new Event<>();
-    private static final Event<RegisterServerCommandsEvent.Payload> REGISTER_SERVER_COMMANDS = new Event<>();
-    private static final Event<RegisterServerReloadListenersEvent.Payload> REGISTER_SERVER_RELOAD_LISTENERS = new Event<>();
-    private static final Event<ChunkEvent.Payload> CHUNK_LOAD = new Event<>();
-    private static final Event<ChunkEvent.Payload> CHUNK_UNLOAD = new Event<>();
+    private static final Event<DatapackSyncEvent> DATAPACK_SYNC = new Event<>();
+    private static final Event<RegisterServerCommandsEvent> REGISTER_SERVER_COMMANDS = new Event<>();
+    private static final Event<RegisterServerReloadListenersEvent> REGISTER_SERVER_RELOAD_LISTENERS = new Event<>();
+    private static final Event<ChunkEvent.Loaded> CHUNK_LOAD = new Event<>();
+    private static final Event<ChunkEvent.Unloaded> CHUNK_UNLOAD = new Event<>();
 
     @Override
-    public void subscribe(final DatapackSyncEvent event) {
-        DATAPACK_SYNC.subscribe(event);
+    public void subscribe(final DatapackSyncEvent.Listener listener) {
+        DATAPACK_SYNC.subscribe(listener::accept);
     }
 
     @Override
-    public void subscribe(final RegisterServerCommandsEvent event) {
-        REGISTER_SERVER_COMMANDS.subscribe(event);
+    public void subscribe(final RegisterServerCommandsEvent.Listener listener) {
+        REGISTER_SERVER_COMMANDS.subscribe(listener::accept);
     }
 
     @Override
-    public void subscribe(final RegisterServerReloadListenersEvent event) {
-        REGISTER_SERVER_RELOAD_LISTENERS.subscribe(event);
+    public void subscribe(final RegisterServerReloadListenersEvent.Listener listener) {
+        REGISTER_SERVER_RELOAD_LISTENERS.subscribe(listener::accept);
     }
 
     @Override
-    public void subscribe(final ChunkEvent.Loaded event) {
-        CHUNK_LOAD.subscribe(event);
+    public void subscribe(final ChunkEvent.Loaded.Listener listener) {
+        CHUNK_LOAD.subscribe(listener::accept);
     }
 
     @Override
-    public void subscribe(final ChunkEvent.Unloaded event) {
-        CHUNK_UNLOAD.subscribe(event);
+    public void subscribe(final ChunkEvent.Unloaded.Listener listener) {
+        CHUNK_UNLOAD.subscribe(listener::accept);
     }
 
     private PlatformEvents$NeoForge() {
@@ -57,29 +57,29 @@ public final class PlatformEvents$NeoForge implements IPlatformEvents {
     @SubscribeEvent
     public static void onDatapackSyncEvent(final OnDatapackSyncEvent event) {
         event.getRelevantPlayers().forEach(player -> {
-            DATAPACK_SYNC.post(new DatapackSyncEvent.Payload(player));
+            DATAPACK_SYNC.post(new DatapackSyncEvent(player));
         });
     }
 
     @SubscribeEvent
     public static void onRegisterCommandsEvent(final RegisterCommandsEvent event) {
-        REGISTER_SERVER_COMMANDS.post(new RegisterServerCommandsEvent.Payload(
+        REGISTER_SERVER_COMMANDS.post(new RegisterServerCommandsEvent(
                 event.getDispatcher(), event.getBuildContext()));
     }
 
     @SubscribeEvent
     public static void onAddReloadListener(final AddReloadListenerEvent event) {
-        REGISTER_SERVER_RELOAD_LISTENERS.post(new RegisterServerReloadListenersEvent.Payload(
+        REGISTER_SERVER_RELOAD_LISTENERS.post(new RegisterServerReloadListenersEvent(
                 (id, factory) -> event.addListener(factory.apply(event.getRegistryAccess()))));
     }
 
     @SubscribeEvent
     public static void onChunkLoad(final net.neoforged.neoforge.event.level.ChunkEvent.Load event) {
-        CHUNK_LOAD.post(new ChunkEvent.Payload(event.getLevel(), event.getChunk()));
+        CHUNK_LOAD.post(new ChunkEvent.Loaded(event.getLevel(), event.getChunk()));
     }
 
     @SubscribeEvent
     public static void onChunkUnload(final net.neoforged.neoforge.event.level.ChunkEvent.Unload event) {
-        CHUNK_UNLOAD.post(new ChunkEvent.Payload(event.getLevel(), event.getChunk()));
+        CHUNK_UNLOAD.post(new ChunkEvent.Unloaded(event.getLevel(), event.getChunk()));
     }
 }

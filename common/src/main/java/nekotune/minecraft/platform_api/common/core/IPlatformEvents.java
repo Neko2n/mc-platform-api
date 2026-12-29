@@ -1,6 +1,5 @@
 package nekotune.minecraft.platform_api.common.core;
 
-import java.util.function.Consumer;
 import java.util.function.Function;
 
 import com.mojang.brigadier.CommandDispatcher;
@@ -16,50 +15,61 @@ import net.minecraft.world.level.chunk.ChunkAccess;
 
 public interface IPlatformEvents {
 
-    public void subscribe(final DatapackSyncEvent event);
+    public void subscribe(final DatapackSyncEvent.Listener listener);
 
-    public void subscribe(final RegisterServerCommandsEvent event);
+    public void subscribe(final RegisterServerCommandsEvent.Listener listener);
 
-    public void subscribe(final RegisterServerReloadListenersEvent event);
+    public void subscribe(final RegisterServerReloadListenersEvent.Listener listener);
 
-    public void subscribe(final ChunkEvent.Loaded event);
+    public void subscribe(final ChunkEvent.Loaded.Listener listener);
 
-    public void subscribe(final ChunkEvent.Unloaded event);
+    public void subscribe(final ChunkEvent.Unloaded.Listener listener);
 
-    @FunctionalInterface
-    public static interface DatapackSyncEvent extends Consumer<DatapackSyncEvent.Payload> {
-        public static record Payload(
-                ServerPlayer player) {
+    public static record DatapackSyncEvent(ServerPlayer player) {
+        @FunctionalInterface
+        public static interface Listener {
+            public void accept(final DatapackSyncEvent event);
         }
     }
 
-    @FunctionalInterface
-    public static interface RegisterServerCommandsEvent extends Consumer<RegisterServerCommandsEvent.Payload> {
-        public static record Payload(
-                CommandDispatcher<CommandSourceStack> dispatcher,
-                CommandBuildContext context) {
+    public static record RegisterServerCommandsEvent(
+            CommandDispatcher<CommandSourceStack> dispatcher,
+            CommandBuildContext context) {
+        @FunctionalInterface
+        public static interface Listener {
+            public void accept(final RegisterServerCommandsEvent event);
         }
     }
 
-    @FunctionalInterface
-    public static interface RegisterServerReloadListenersEvent
-            extends Consumer<RegisterServerReloadListenersEvent.Payload> {
-        public static record Payload(Registrar registrar) {
-            public static interface Registrar {
-                void register(final ResourceLocation id,
-                        final Function<HolderLookup.Provider, SimplePreparableReloadListener<?>> factory);
+    public static record RegisterServerReloadListenersEvent(Registrar registrar) {
+        @FunctionalInterface
+        public static interface Listener {
+            public void accept(final RegisterServerReloadListenersEvent event);
+        }
+
+        public static interface Registrar {
+            void register(final ResourceLocation id,
+                    final Function<HolderLookup.Provider, SimplePreparableReloadListener<?>> factory);
+        }
+    }
+
+    public static sealed interface ChunkEvent {
+        public LevelAccessor level();
+
+        public ChunkAccess chunk();
+
+        public static record Loaded(LevelAccessor level, ChunkAccess chunk) implements ChunkEvent {
+            @FunctionalInterface
+            public static interface Listener {
+                public void accept(final ChunkEvent.Loaded event);
             }
         }
-    }
 
-    public static sealed interface ChunkEvent extends Consumer<ChunkEvent.Payload> {
-        public static record Payload(LevelAccessor level, ChunkAccess chunk) {
+        public static record Unloaded(LevelAccessor level, ChunkAccess chunk) implements ChunkEvent {
+            @FunctionalInterface
+            public static interface Listener {
+                public void accept(final ChunkEvent.Unloaded event);
+            }
         }
-
-        @FunctionalInterface
-        public static non-sealed interface Loaded extends ChunkEvent {}
-
-        @FunctionalInterface
-        public static non-sealed interface Unloaded extends ChunkEvent {}
     }
 }

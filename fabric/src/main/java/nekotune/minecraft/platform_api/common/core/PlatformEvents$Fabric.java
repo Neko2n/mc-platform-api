@@ -36,12 +36,12 @@ public final class PlatformEvents$Fabric implements IPlatformEvents {
         return INSTANCE.get();
     }
 
-    public static final Event<DatapackSyncEvent.Payload> DATAPACK_SYNC = new Event<>();
-    public static final Event<RegisterServerCommandsEvent.Payload> REGISTER_SERVER_COMMANDS = new Event<>();
-    public static final Event<ChunkEvent.Payload> CHUNK_LOAD = new Event<>();
-    public static final Event<ChunkEvent.Payload> CHUNK_UNLOAD = new Event<>();
+    public static final Event<DatapackSyncEvent> DATAPACK_SYNC = new Event<>();
+    public static final Event<RegisterServerCommandsEvent> REGISTER_SERVER_COMMANDS = new Event<>();
+    public static final Event<ChunkEvent.Loaded> CHUNK_LOAD = new Event<>();
+    public static final Event<ChunkEvent.Unloaded> CHUNK_UNLOAD = new Event<>();
     
-    public static final RegisterServerReloadListenersEvent.Payload REGISTER_SERVER_RELOAD_LISTENERS = new RegisterServerReloadListenersEvent.Payload(
+    public static final RegisterServerReloadListenersEvent REGISTER_SERVER_RELOAD_LISTENERS = new RegisterServerReloadListenersEvent(
             (id, factory) -> ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(id,
                     registries -> wrapReloadListener(id, factory.apply(registries))));
 
@@ -49,53 +49,53 @@ public final class PlatformEvents$Fabric implements IPlatformEvents {
         ServerLifecycleEvents.SYNC_DATA_PACK_CONTENTS.register(new SyncDataPackContents() {
             @Override
             public void onSyncDataPackContents(final ServerPlayer player, final boolean joined) {
-                DATAPACK_SYNC.post(new DatapackSyncEvent.Payload(player));
+                DATAPACK_SYNC.post(new DatapackSyncEvent(player));
             }
         });
         CommandRegistrationCallback.EVENT.register(new CommandRegistrationCallback() {
             @Override
             public void register(final CommandDispatcher<CommandSourceStack> dispatcher,
                     final CommandBuildContext registryAccess, final CommandSelection environment) {
-                REGISTER_SERVER_COMMANDS.post(new RegisterServerCommandsEvent.Payload(dispatcher, registryAccess));
+                REGISTER_SERVER_COMMANDS.post(new RegisterServerCommandsEvent(dispatcher, registryAccess));
             }
         });
         ServerChunkEvents.CHUNK_LOAD.register(new ServerChunkEvents.Load() {
             @Override
             public void onChunkLoad(final ServerLevel world, final LevelChunk chunk) {
-                PlatformEvents$Fabric.CHUNK_LOAD.post(new ChunkEvent.Payload(world, chunk));
+                PlatformEvents$Fabric.CHUNK_LOAD.post(new ChunkEvent.Loaded(world, chunk));
             }
         });
         ServerChunkEvents.CHUNK_UNLOAD.register(new ServerChunkEvents.Unload() {
             @Override
             public void onChunkUnload(final ServerLevel world, final LevelChunk chunk) {
-                PlatformEvents$Fabric.CHUNK_UNLOAD.post(new ChunkEvent.Payload(world, chunk));
+                PlatformEvents$Fabric.CHUNK_UNLOAD.post(new ChunkEvent.Unloaded(world, chunk));
             }
         });
     }
 
     @Override
-    public void subscribe(final DatapackSyncEvent event) {
-        DATAPACK_SYNC.subscribe(event);
+    public void subscribe(final DatapackSyncEvent.Listener listener) {
+        DATAPACK_SYNC.subscribe(listener::accept);
     }
 
     @Override
-    public void subscribe(final RegisterServerCommandsEvent event) {
-        REGISTER_SERVER_COMMANDS.subscribe(event);
+    public void subscribe(final RegisterServerCommandsEvent.Listener listener) {
+        REGISTER_SERVER_COMMANDS.subscribe(listener::accept);
     }
 
     @Override
-    public void subscribe(final RegisterServerReloadListenersEvent event) {
-        event.accept(REGISTER_SERVER_RELOAD_LISTENERS);
+    public void subscribe(final RegisterServerReloadListenersEvent.Listener listener) {
+        listener.accept(REGISTER_SERVER_RELOAD_LISTENERS);
     }
 
     @Override
-    public void subscribe(final ChunkEvent.Loaded event) {
-        CHUNK_LOAD.subscribe(event);
+    public void subscribe(final ChunkEvent.Loaded.Listener listener) {
+        CHUNK_LOAD.subscribe(listener::accept);
     }
 
     @Override
-    public void subscribe(final ChunkEvent.Unloaded event) {
-        CHUNK_UNLOAD.subscribe(event);
+    public void subscribe(final ChunkEvent.Unloaded.Listener listener) {
+        CHUNK_UNLOAD.subscribe(listener::accept);
     }
 
     public static IdentifiableResourceReloadListener wrapReloadListener(

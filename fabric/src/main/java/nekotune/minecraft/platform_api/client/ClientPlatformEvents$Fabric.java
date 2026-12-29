@@ -32,10 +32,10 @@ public class ClientPlatformEvents$Fabric implements IClientPlatformEvents {
         return INSTANCE.get();
     }
     
-    public static final Event<RegisterClientCommandsEvent.Payload> REGISTER_CLIENT_COMMANDS = new Event<>();
+    public static final Event<RegisterClientCommandsEvent> REGISTER_CLIENT_COMMANDS = new Event<>();
 
-    private static final RegisterParticleProvidersEvent.Payload REGISTER_PARTICLE_PROVIDERS = new RegisterParticleProvidersEvent.Payload(
-            new RegisterParticleProvidersEvent.Payload.Registrar() {
+    private static final RegisterParticleProvidersEvent REGISTER_PARTICLE_PROVIDERS = new RegisterParticleProvidersEvent(
+            new RegisterParticleProvidersEvent.Registrar() {
                 @Override
                 public <T extends ParticleOptions> void register(final ParticleType<T> type,
                         final Function<SpriteSet, ParticleProvider<T>> factory) {
@@ -43,7 +43,7 @@ public class ClientPlatformEvents$Fabric implements IClientPlatformEvents {
                 }
             });
 
-    private static final RegisterClientReloadListenersEvent.Payload REGISTER_CLIENT_RELOAD_LISTENERS = new RegisterClientReloadListenersEvent.Payload(
+    private static final RegisterClientReloadListenersEvent REGISTER_CLIENT_RELOAD_LISTENERS = new RegisterClientReloadListenersEvent(
             (id, listener) -> ResourceManagerHelper.get(PackType.CLIENT_RESOURCES)
                     .registerReloadListener(PlatformEvents$Fabric.wrapReloadListener(id, listener)));
 
@@ -52,36 +52,36 @@ public class ClientPlatformEvents$Fabric implements IClientPlatformEvents {
         ClientChunkEvents.CHUNK_LOAD.register(new ClientChunkEvents.Load() {
             @Override
             public void onChunkLoad(final ClientLevel world, final LevelChunk chunk) {
-                PlatformEvents$Fabric.CHUNK_LOAD.post(new ChunkEvent.Payload(world, chunk));
+                PlatformEvents$Fabric.CHUNK_LOAD.post(new ChunkEvent.Loaded(world, chunk));
             }
         });
         ClientChunkEvents.CHUNK_UNLOAD.register(new ClientChunkEvents.Unload() {
             @Override
             public void onChunkUnload(final ClientLevel world, final LevelChunk chunk) {
-                PlatformEvents$Fabric.CHUNK_UNLOAD.post(new ChunkEvent.Payload(world, chunk));
+                PlatformEvents$Fabric.CHUNK_UNLOAD.post(new ChunkEvent.Unloaded(world, chunk));
             }
         });
         ClientCommandRegistrationCallback.EVENT.register(new ClientCommandRegistrationCallback() {
             @Override
             public void register(final CommandDispatcher<FabricClientCommandSource> dispatcher,
                     final CommandBuildContext registryAccess) {
-                REGISTER_CLIENT_COMMANDS.post(new RegisterClientCommandsEvent.Payload(dispatcher, registryAccess));
+                REGISTER_CLIENT_COMMANDS.post(new RegisterClientCommandsEvent(dispatcher, registryAccess));
             }
         });
     }
 
     @Override
-    public void subscribe(final RegisterParticleProvidersEvent event) {
-        event.accept(REGISTER_PARTICLE_PROVIDERS);
+    public void subscribe(final RegisterParticleProvidersEvent.Listener listener) {
+        listener.accept(REGISTER_PARTICLE_PROVIDERS);
     }
 
     @Override
-    public void subscribe(final RegisterClientCommandsEvent event) {
-        REGISTER_CLIENT_COMMANDS.subscribe(event);
+    public void subscribe(final RegisterClientCommandsEvent.Listener listener) {
+        REGISTER_CLIENT_COMMANDS.subscribe(listener::accept);
     }
 
     @Override
-    public void subscribe(final RegisterClientReloadListenersEvent event) {
-        event.accept(REGISTER_CLIENT_RELOAD_LISTENERS);
+    public void subscribe(final RegisterClientReloadListenersEvent.Listener listener) {
+        listener.accept(REGISTER_CLIENT_RELOAD_LISTENERS);
     }
 }

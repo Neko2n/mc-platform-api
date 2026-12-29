@@ -6,8 +6,8 @@ import java.util.function.Consumer;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
-import nekotune.minecraft.javautils.types.event.Event;
-import nekotune.minecraft.javautils.types.event.IEventHook;
+import nekotune.minecraft.platform_api.utils.types.event.Event;
+import nekotune.minecraft.platform_api.utils.types.event.IEventHook;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;

@@ -1,10 +1,10 @@
 package nekotune.minecraft.platform_api.common.core;
 
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 import com.mojang.brigadier.CommandDispatcher;
 
-import nekotune.minecraft.javautils.types.event.IEventHook;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.HolderLookup;
@@ -16,31 +16,50 @@ import net.minecraft.world.level.chunk.ChunkAccess;
 
 public interface IPlatformEvents {
 
-    public IEventHook<DatapackSyncEvent$Payload> onDatapackSyncEvent();
+    public void subscribe(final DatapackSyncEvent event);
 
-    public IEventHook<RegisterCommandsEvent$Payload> onRegisterCommandsEvent();
+    public void subscribe(final RegisterServerCommandsEvent event);
 
-    public IEventHook<RegisterReloadListenersEvent$Payload> onRegisterReloadListenersEvent();
+    public void subscribe(final RegisterServerReloadListenersEvent event);
 
-    public IEventHook<ChunkEvent$Payload> onChunkLoadEvent();
+    public void subscribe(final ChunkEvent.Loaded event);
 
-    public IEventHook<ChunkEvent$Payload> onChunkUnloadEvent();
+    public void subscribe(final ChunkEvent.Unloaded event);
 
-    public static record DatapackSyncEvent$Payload(
-            ServerPlayer player) {
-    }
-
-    public static record RegisterCommandsEvent$Payload(
-            CommandDispatcher<CommandSourceStack> dispatcher,
-            CommandBuildContext context) {
-    }
-
-    public static record RegisterReloadListenersEvent$Payload(Registrar registrar) {
-        public static interface Registrar {
-            void register(final ResourceLocation id,
-                    final Function<HolderLookup.Provider, SimplePreparableReloadListener<?>> factory);
+    @FunctionalInterface
+    public static interface DatapackSyncEvent extends Consumer<DatapackSyncEvent.Payload> {
+        public static record Payload(
+                ServerPlayer player) {
         }
     }
 
-    public static record ChunkEvent$Payload(LevelAccessor level, ChunkAccess chunk) {}
+    @FunctionalInterface
+    public static interface RegisterServerCommandsEvent extends Consumer<RegisterServerCommandsEvent.Payload> {
+        public static record Payload(
+                CommandDispatcher<CommandSourceStack> dispatcher,
+                CommandBuildContext context) {
+        }
+    }
+
+    @FunctionalInterface
+    public static interface RegisterServerReloadListenersEvent
+            extends Consumer<RegisterServerReloadListenersEvent.Payload> {
+        public static record Payload(Registrar registrar) {
+            public static interface Registrar {
+                void register(final ResourceLocation id,
+                        final Function<HolderLookup.Provider, SimplePreparableReloadListener<?>> factory);
+            }
+        }
+    }
+
+    public static sealed interface ChunkEvent extends Consumer<ChunkEvent.Payload> {
+        public static record Payload(LevelAccessor level, ChunkAccess chunk) {
+        }
+
+        @FunctionalInterface
+        public static non-sealed interface Loaded extends ChunkEvent {}
+
+        @FunctionalInterface
+        public static non-sealed interface Unloaded extends ChunkEvent {}
+    }
 }

@@ -1,4 +1,4 @@
-package nekotune.minecraft.javautils.types.event;
+package nekotune.minecraft.platform_api.utils.types.event;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 

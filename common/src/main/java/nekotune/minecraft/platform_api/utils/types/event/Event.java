@@ -1,4 +1,4 @@
-package nekotune.minecraft.javautils.types.event;
+package nekotune.minecraft.platform_api.utils.types.event;
 
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -10,7 +10,6 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault 
 public non-sealed class Event<T> implements IEventHook<T>, IEventSignal<T> {
 
-    // Mods may subscribe in parallel while loading
     private final List<Consumer<T>> listeners = new CopyOnWriteArrayList<>();
 
     @Override
